@@ -1,0 +1,18 @@
+package com.palm.domain.event;
+
+public enum TransferEventType {
+    TRANSFER_CREATED,
+    TEMPLATE_CREATED,
+    TRANSFER_CREATED_FROM_TEMPLATE,
+    ELIGIBILITY_CHECKED,
+    TRANSFER_APPROVED,
+    TRANSFER_EXECUTED,
+    EXECUTION_REJECTED,
+    // v3 order lifecycle (EligibilityService)
+    ORDER_SUBMITTED,
+    ORDER_STATUS_CHANGED,
+    ORDER_CANCELED,
+    // v4 documents
+    DOCUMENT_OVERRIDDEN,
+    DOCUMENT_OVERRIDE_REVOKED
+}
