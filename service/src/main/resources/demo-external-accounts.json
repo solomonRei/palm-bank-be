@@ -1,0 +1,10 @@
+[
+  {"accountRef": "EXT-0000001", "holderAlias": "Client-A", "productCode": "CUR", "state": "OPEN", "ccy": "usd", "holdings": [{"instrument": "usd", "amount": "700.00"}]},
+  {"accountRef": "EXT-0000002", "holderAlias": "Client-B", "productCode": "CUR", "state": "OPEN", "ccy": "usd", "holdings": [{"instrument": "usd", "amount": "150.00"}]},
+  {"accountRef": "EXT-0000003", "holderAlias": "Client-C", "productCode": "BRK", "state": "OPEN", "ccy": "usd", "holdings": [{"instrument": "usd", "amount": "5000.00"}, {"instrument": "EDU-ACME", "amount": "120"}, {"instrument": "EDU-BOND", "amount": "10"}, {"instrument": "EDU-HALT", "amount": "5"}]},
+  {"accountRef": "EXT-0000004", "holderAlias": "Client-D", "productCode": "BRK", "state": "OPEN", "ccy": "usd", "holdings": [{"instrument": "EDU-ACME", "amount": "5"}]},
+  {"accountRef": "EXT-0000005", "holderAlias": "Client-E", "productCode": "CUR", "state": "OPEN", "ccy": "eur", "holdings": [{"instrument": "eur", "amount": "900.00"}]},
+  {"accountRef": "EXT-0000006", "holderAlias": "Client-F", "productCode": "CUR", "state": "TERMINATED", "ccy": "usd", "holdings": [{"instrument": "usd", "amount": "50.00"}]},
+  {"accountRef": "EXT-0000007", "holderAlias": "Client-G", "productCode": "CST", "state": "OPEN", "ccy": "usd", "holdings": []},
+  {"accountRef": "EXT-0000008", "holderAlias": "Client-H", "productCode": "BRK", "state": "BLOCKED", "ccy": "usd", "holdings": [{"instrument": "usd", "amount": "1000.00"}]}
+]
