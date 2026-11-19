@@ -1,0 +1,5 @@
+# Tests: every Spring context gets its own in-memory database (contexts with different
+# configuration must not share the training data).
+spring:
+  datasource:
+    url: jdbc:h2:mem:test-${random.uuid};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000
