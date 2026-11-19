@@ -1,0 +1,3 @@
+# Switches the eligibility data source to the Adapter over prepared "external" DTOs.
+app:
+  account-source: demo-external

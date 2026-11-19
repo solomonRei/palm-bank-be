@@ -1,0 +1,10 @@
+# Optional profile: java -jar jar/target/palm-transactions.jar --spring.profiles.active=postgres
+# Start the database first: docker compose up -d
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/transactions}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:postgres}
+  h2:
+    console:
+      enabled: false
