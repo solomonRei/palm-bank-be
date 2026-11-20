@@ -1,0 +1,2 @@
+com.palm.messaging.MessagingAutoConfiguration
+com.palm.messaging.trace.TraceAutoConfiguration
