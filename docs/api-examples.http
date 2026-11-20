@@ -1,0 +1,102 @@
+### Requests for the IntelliJ HTTP client / VS Code REST Client. Base: http://localhost:8080
+@base = http://localhost:8080/api
+
+### Accounts and assets
+GET {{base}}/accounts
+###
+GET {{base}}/accounts/1
+###
+GET {{base}}/assets
+
+### Create a training account (fictional alias only)
+POST {{base}}/accounts
+Content-Type: application/json
+
+{"ownerAlias": "Client-Z", "type": "BROKERAGE", "settlementCurrency": "USD"}
+
+### Set a test balance
+PUT {{base}}/accounts/1/positions/USD
+Content-Type: application/json
+
+{"quantity": 700.00}
+
+### Close an account
+PUT {{base}}/accounts/6/status
+Content-Type: application/json
+
+{"status": "CLOSED"}
+
+### Create transfer (1000 USD, insufficient funds)
+POST {{base}}/transfers
+Content-Type: application/json
+
+{"fromAccountId": 1, "toAccountId": 2, "assetCode": "USD", "quantity": 1000}
+
+### Check eligibility
+POST {{base}}/transfers/1/eligibility
+
+### Create transfer (500 USD)
+POST {{base}}/transfers
+Content-Type: application/json
+
+{"fromAccountId": 1, "toAccountId": 2, "assetCode": "USD", "quantity": 500, "instructions": ["training payment"]}
+
+###
+POST {{base}}/transfers/2/eligibility
+
+### Execute (simulation) with idempotency key
+POST {{base}}/transfers/2/execute
+Idempotency-Key: demo-1
+
+### Transfer with last result and audit history
+GET {{base}}/transfers/2
+
+### History, optionally by status
+GET {{base}}/transfers?status=COMPLETED
+
+### Security transfer
+POST {{base}}/transfers
+Content-Type: application/json
+
+{"fromAccountId": 3, "toAccountId": 4, "assetCode": "EDU-ACME", "quantity": 10}
+
+### Large transfer: needs four-eyes approval (cash >= 3000, securities >= 100 units)
+POST {{base}}/transfers
+Content-Type: application/json
+
+{"fromAccountId": 3, "toAccountId": 4, "assetCode": "USD", "quantity": 3000, "createdBy": "op-anna"}
+
+###
+POST {{base}}/transfers/4/approve
+Content-Type: application/json
+
+{"approvedBy": "op-boris"}
+
+### Suspend / re-activate an asset
+PUT {{base}}/assets/EDU-BOND/status
+Content-Type: application/json
+
+{"status": "SUSPENDED"}
+
+### Templates (Prototype)
+GET {{base}}/transfer-templates
+###
+POST {{base}}/transfer-templates
+Content-Type: application/json
+
+{"name": "Bond delivery", "fromAccountId": 3, "assetCode": "EDU-BOND", "quantity": 2, "instructions": ["training"]}
+
+###
+POST {{base}}/transfer-templates/1/copy
+Content-Type: application/json
+
+{"toAccountId": 2, "quantity": 100, "additionalInstruction": "Copy for Client-B"}
+
+### Audit and metrics
+GET {{base}}/audit-events
+###
+GET {{base}}/audit-events?transferId=2
+###
+GET {{base}}/metrics/account-source
+###
+GET {{base}}/metrics/transfer-statistics
