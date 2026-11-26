@@ -1,0 +1,23 @@
+# Every Spring test context gets its own in-memory database.
+spring:
+  datasource:
+    url: jdbc:h2:mem:portfolio-${random.uuid};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+
+# Tests call listeners and the ACH clearing directly; nothing talks to a broker.
+palm:
+  messaging:
+    relay:
+      enabled: false
+  ach:
+    clearing:
+      enabled: false
+  journal:
+    settlement-seconds: 0
+    settlement:
+      enabled: false
+  business-hours:
+    enabled: false
