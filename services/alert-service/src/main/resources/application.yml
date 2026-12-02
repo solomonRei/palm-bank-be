@@ -1,0 +1,60 @@
+server:
+  port: ${PORT:8084}
+spring:
+  application:
+    name: alert-service
+  datasource:
+    url: jdbc:h2:mem:alerts;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:palm}
+    password: ${RABBITMQ_PASSWORD:palm}
+    publisher-confirm-type: simple
+    listener:
+      simple:
+        acknowledge-mode: auto
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 500ms
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    generator:
+      write-bigdecimal-as-plain: true
+    default-property-inclusion: non_null
+services:
+  iam:
+    url: ${IAM_URL:http://localhost:8081}
+  timeout-ms: ${SERVICES_TIMEOUT_MS:2000}
+palm:
+  alerts:
+    large-withdrawal: 10000
+    sla:
+      enabled: true
+      check-interval-ms: 5000
+      journal-seconds: 30
+      ach-seconds: 90
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    # corrId = X-Correlation-Id (same across services and RabbitMQ); user / impersonated user
+    level: "%5p [corr=%X{corrId:--} user=%X{user:--} as=%X{onBehalfOf:--}]"
