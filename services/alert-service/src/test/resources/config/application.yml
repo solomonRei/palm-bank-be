@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:alerts-${random.uuid};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+palm:
+  messaging:
+    relay:
+      enabled: false
+  alerts:
+    sla:
+      enabled: false
