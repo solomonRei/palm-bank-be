@@ -1,0 +1,178 @@
+x-app: &app
+  restart: unless-stopped
+
+x-app-env: &app-env
+  SPRING_PROFILES_ACTIVE: postgres
+  DATABASE_USERNAME: postgres
+  DATABASE_PASSWORD: postgres
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USERNAME: palm
+  RABBITMQ_PASSWORD: palm
+
+services:
+  postgres:
+    container_name: palm-postgres
+    image: postgres:16
+    environment:
+      POSTGRES_DB: transactions
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d transactions"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  rabbitmq:
+    container_name: palm-rabbitmq
+    image: rabbitmq:3.13-management
+    environment:
+      RABBITMQ_DEFAULT_USER: palm
+      RABBITMQ_DEFAULT_PASS: palm
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # management UI: http://localhost:15672 (palm / palm)
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # Creates the per-service databases (also on an existing volume, where init scripts do not run).
+  db-init:
+    container_name: palm-db-init
+    image: postgres:16
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: postgres
+    volumes:
+      - ./docker/create-databases.sql:/create-databases.sql:ro
+    command: ["psql", "-h", "postgres", "-U", "postgres", "-d", "transactions", "-v", "ON_ERROR_STOP=1", "-f", "/create-databases.sql"]
+    restart: "no"
+
+  # v1: the monolith (all rules in one process)
+  app:
+    <<: *app
+    container_name: palm-transactions
+    build: { context: ., args: { MODULE: jar } }
+    image: palm-transactions:1.0.0
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      <<: *app-env
+      DATABASE_URL: jdbc:postgresql://postgres:5432/transactions
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  iam:
+    <<: *app
+    container_name: palm-iam
+    build: { context: ., args: { MODULE: services/iam-service } }
+    image: palm-iam-service:1.0.0
+    depends_on:
+      db-init: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+    environment:
+      <<: *app-env
+      PORT: "8081"
+      DATABASE_URL: jdbc:postgresql://postgres:5432/iam
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8081' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  es-portfolio:
+    <<: *app
+    container_name: palm-es-portfolio
+    build: { context: ., args: { MODULE: services/es-portfolio-service } }
+    image: palm-es-portfolio-service:1.0.0
+    depends_on:
+      db-init: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+    environment:
+      <<: *app-env
+      PORT: "8082"
+      DATABASE_URL: jdbc:postgresql://postgres:5432/portfolio
+    ports:
+      - "8082:8082"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8082' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  eligibility:
+    <<: *app
+    container_name: palm-eligibility
+    build: { context: ., args: { MODULE: services/eligibility-service } }
+    image: palm-eligibility-service:1.0.0
+    depends_on:
+      db-init: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+      iam: { condition: service_healthy }
+      es-portfolio: { condition: service_healthy }
+    environment:
+      <<: *app-env
+      PORT: "8083"
+      DATABASE_URL: jdbc:postgresql://postgres:5432/eligibility
+      IAM_URL: http://iam:8081
+      PORTFOLIO_URL: http://es-portfolio:8082
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8083' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  # v3: alerts on order / transaction / bank / profile events (consumes alerts.events)
+  alert:
+    <<: *app
+    container_name: palm-alert
+    build: { context: ., args: { MODULE: services/alert-service } }
+    image: palm-alert-service:1.0.0
+    depends_on:
+      db-init: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+      iam: { condition: service_healthy }
+    environment:
+      <<: *app-env
+      PORT: "8084"
+      DATABASE_URL: jdbc:postgresql://postgres:5432/alerts
+      IAM_URL: http://iam:8081
+    ports:
+      - "8084:8084"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8084' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
